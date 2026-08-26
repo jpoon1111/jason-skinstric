@@ -11,7 +11,7 @@ export default function Testing() {
   const [name, setName] = useState("");
   const [location, setLocation] = useState("");
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
+  const [isComplete, setIsComplete] = useState(false);
 
   const axiosCall = async () => {
     // Perform axios call here
@@ -20,12 +20,11 @@ export default function Testing() {
 
     try {
       console.log("Making an Axios call");
-      const response = await axios.post("/api/test", {
+      const response = await axios.post("/api/skinstric/phaseOne", {
         name: name,
         location: location,
       });
       setTimeout(() => {
-        setLoading(false);
         console.log(response.data);
       }, 2000);
     } catch (error) {
@@ -50,8 +49,8 @@ export default function Testing() {
     }
 
     if (step === 2 && name && location) {
+      setIsComplete(true);
       console.log("All fields are filled. Making axios call.");
-
       axiosCall();
     }
   };
@@ -70,16 +69,22 @@ export default function Testing() {
     <>
       <Navbar />
       {loading ? <p>Loading...</p> : null}
-      <form onSubmit={handleSubmission}>
+
+      {
+          step === 2 && name && location && isComplete? (<>
+            <p>All fields are filled. Making axios call.</p>
+            <Link href="/results"> 
+              <span>Proceed</span>
+            </Link>
+            </>
+          ) :
+      (<form onSubmit={handleSubmission}>
         {step === 1 && (
           <input
             type="text"
             placeholder="Please enter your name..."
             value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              console.log();
-            }}
+            onChange={(e) => setName(e.target.value)}
             autoFocus
           />
         )}
@@ -89,24 +94,17 @@ export default function Testing() {
             type="text"
             placeholder="Enter your location..."
             value={location}
-            onChange={(e) => {
-              setLocation(e.target.value);
-              console.log();
+            onChange={(e) =>{
+              setLocation(e.target.value)
             }}
+            
             autoFocus
           />
         )}
 
-      </form>
+      </form>)
 
-        {
-          step === 2 && name && location && (<>
-            <p>All fields are filled. Making axios call.</p>
-            <Link href="/results"> 
-              <span>Proceed</span>
-            </Link>
-            </>
-          )
+        
         }
 
     </>
