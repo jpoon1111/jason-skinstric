@@ -4,12 +4,14 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 interface UserState {
     name: string;
     location: string;
+    imageUrl: any | null;
 }
 
 //sets the initial state of the user
 const initialState: UserState = {
     name: "",
-    location: ""
+    location: "",
+    imageUrl: null,
 };
 
 const userSlice = createSlice ({// Creates the user slice and store it into userSlice this is user as reference to be exported later
@@ -24,9 +26,12 @@ const userSlice = createSlice ({// Creates the user slice and store it into user
         setLocation: (state, action: PayloadAction<string>) => {// creates a reducer to set the user's location
             state.location = action.payload; // sets the user's location to the payload of the action (payload is the data passed in the action)
         },
+        setImageUrl: (state, action: PayloadAction<any>)=> {// creates a reducer to set the user's imageUrl
+            state.imageUrl = action.payload; // sets the user's imageUrl to the payload of the action (payload is the data passed in the action)
+        },
     },
 });
 
-export const { setName, setLocation } = userSlice.actions;// exports the actions from the user slice and destructure them for easy use
+export const { setName, setLocation, setImageUrl } = userSlice.actions;// exports the actions from the user slice and destructure them for easy use
 
 export default userSlice.reducer; // exports the reducer from the user slice for use in the store

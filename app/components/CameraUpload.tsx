@@ -2,17 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { useRef } from "react";
-import { useRouter } from "next/navigation";
-import axios from "axios";
-import { resolve } from "path";
+
+import PhotoUpload from "./PhotoUpload";
+import { useSubmitPhoto } from "../lib/useSubmitPhoto";
 
 
 export default function CameraUpload() {
-    const router = useRouter();
+
     const [stream, setStream] = useState<MediaStream | null>(null);
     const [photoUrl, setPhotoUrl] = useState<string | null>(null);
 
-    const [isUploading, setIsUploading] = useState(false);
+    const { submit, isUploading, error: submitError } = useSubmitPhoto();
+
     const [error, setError] = useState<string | null>(null);
 
     const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -64,6 +65,35 @@ export default function CameraUpload() {
 
     };
 
+    const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+        // 1. Grab the first file selected by the user, or undefined if they canceled
+        const file = e.target.files?.[0];
+        
+        if(!file) return; // If no file was selected, exit the function early
+
+        if(!file.type.startsWith('image/')) {
+            setError('Please choose an image file.'); // Set State of an error message if the selected file is not an image
+            return;
+        }
+        // Clear any previous error messages if the validation passes (return does not execute earlier to exit the function)
+        setError(null);
+
+        // 3. Stop the active webcam stream since the user is uploading a file instead
+        if(streamRef.current) {
+            streamRef.current.getTracks().forEach(track => track.stop());//stop each track(which is active devices being used) to release the camera and microphone resources
+            streamRef.current = null; // Clear the stream reference after stopping the tracks to ensure that it doesn't hold onto any old stream data. This is a good practice to prevent accidental reuse of an old stream and to free up memory.
+        }
+
+    // 4. Free up browser memory from the previous preview URL (if any) to prevent memory leaks
+    if(photoUrl) URL.revokeObjectURL(photoUrl);
+
+    // 5. Create a temporary local URL for the new file and save it to the photo state
+    setPhotoUrl(URL.createObjectURL(file));
+
+    e.target.value =''; // Reset the input value to allow re-uploading the same file if needed
+}
+
+
     const handleRetakePhoto = () => {
         // clearing old photo data and URL to free up memory and reset the state for a new photo capture. This is important for performance and to prevent memory leaks, especially if the user takes multiple photos in a session.
         if( photoUrl) {
@@ -81,56 +111,16 @@ export default function CameraUpload() {
     };
 
     const handleSubmitPhoto = async () => {
-        if (streamRef.current) {
-            streamRef.current.getTracks()//get all the tracks (video and audio) from the stream
-            .forEach(track => track.stop());//stop each track to release the camera and microphone resources
-            streamRef.current = null;// set back to null .Clear the stream reference after stopping the tracks to ensure that it doesn't hold onto any old stream data. This is a good practice to prevent accidental reuse of an old stream and to free up memory.
-        }
-
-        if(!photoUrl) return;
-        setIsUploading(true);
-        setError(null);
-        try {
-            // convert the blob URL to a Base64 string or a File object as needed for your upload logic
-            const blobReponse = await axios.get(photoUrl, {
-                responseType: 'blob' // Important: tells axios to return a Blob
-            });
-            const blob = blobReponse.data; // This is the Blob object that you can use to create a File or FormData for uploading
-
-            // Once blob is obtained, convert it to base64 string
-            const base64String = await new Promise<string>((resolve, reject )=> {
-                const reader = new FileReader(); // creates a new instance of fileReader object. it works similar to a new Promise that runs an async callback function 
-                reader.onloadend = () => { //The Finalization Even - It fires always, whether the file was read successfully, it failed with an error, or it was aborted by the user
-                    const base64 = (reader.result as string).split(',')[1]; // this takes result which is a data URL (data:image/png;base64,iVBORw0KGg...) and split it at the comma (",")  which then returns an array with ["data:image/png;base64","iVBORw0KGg..."]
-                    // then we take the returned array and chain [1] to point to the 2nd element which is the base64 string ["iVBORw0KGg..."] and resolve that string as the result of the FileReader operation which is async call to the reader.readAsDataURL(blob) which is a brwoser API that reads the content of the blob and when it's done it triggers the onloadend event which then executes the callback function to resolve the base64 string. If there is an error during the reading process, it will reject the promise with the error.
-                    resolve(base64);
-                };
-                // If there is an error during the reading process, it will reject the promise with the error.
-                reader.onerror = reject; // If there is an error during the reading process, it will reject the promise with the error.
-                reader.readAsDataURL(blob); // This is a FileReader method call that converts a blob into a base64 data URL.Takes a blob (binary file data) and converts it to a base64-encoded data URL string.
-
-            });
-
-            // axios POST request to upload the photo to your server or API endpoint
-            const apiResponse = await axios.post(
-                "/api/skinstric/phaseTwo", // Your API endpoint for handling the photo upload
-                { image: base64String},
-                {
-                    headers: {
-                        "Content-Type": "application/json", //Axios usually sets this automatically when using FormData, but you can be explicit
-                    },
-                }
-            );
-
-            console.log("API Response:", apiResponse.data);
-            router.push("/select"); // Navigate to the next page after successful upload
-        
-        } catch (err: any) {
-            setError(err?.response?.data?.message || 'Failed to upload photo');
-        } finally {
-            setIsUploading(false);
-        }
+    if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
     }
+    
+    if (!photoUrl) return;
+    
+    await submit(photoUrl);
+    
+    };
 
     useEffect(() => {
         startCamera();// This will run once when the component mounts and start the camera
@@ -169,13 +159,21 @@ export default function CameraUpload() {
     //     }
     // }
   return (
-    <>camera --- 
+    <>camera ---
+
+        {submitError && <p>{submitError}</p>}
+
         {!photoUrl && 
             <div>
                 <video ref={videoRef} autoPlay playsInline />
                 <button onClick={takePhoto} className='cursor-pointer'>Take Photo</button>
+                <br />
+                <PhotoUpload onChange={handleFileUpload} />
+                
             </div>
         }
+        {isUploading ? "Uploading..." : "Use Photo"}
+        {error && <p>{error}</p>}
         {photoUrl && <>
                 <img src={photoUrl} alt="Captured Photo" />
                 <span onClick={handleRetakePhoto} className='cursor-pointer'>retake photo</span>
