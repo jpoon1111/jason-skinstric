@@ -19,6 +19,8 @@ export function useSubmitPhoto() {
     try {
       const blob = (await axios.get(photoUrl, { responseType: "blob" })).data;
       const apiResponse = await submitPhoto(blob);
+        console.log("API Response:", apiResponse); // Log the API response for debugging    
+
       dispatch(setImageUrl(apiResponse.data));
       router.push("/select");
     } catch (err: any) {

@@ -27,6 +27,8 @@ export default function CameraUpload() {
             const mediaStream = await navigator.mediaDevices.getUserMedia({// request camera access from the user's web browser and if access is allowed then open camera
                 video: {facingMode: 'user'},// Front-facing camera environment = back camera
             });
+
+            streamRef.current?.getTracks().forEach(track => track.stop());// This stops any existing tracks (video/audio) from the previous stream to free up resources and prevent conflicts. It ensures that if the user retakes a photo or switches between camera modes, the old stream is properly terminated before starting a new one. This is important for performance and to avoid issues with multiple streams running simultaneously.
             streamRef.current = mediaStream;// This holds a referece to point to the camera when accessed. It stores the stream for later cleanup (e.g., stopping tracks). just saves its pointer (reference) so you can later access that same object from anywhere in your component
             setStream(mediaStream);// This holds a referece to point to the camera when accessed. It stores the stream for later cleanup (e.g., stopping tracks). just saves its pointer (reference) so you can later access that same object from anywhere in your component
             if(videoRef.current) {// This is the actual <video> DOM element that you placed somewhere in your JSX (e.g., <video ref={videoRef} autoplay playsInline />).
@@ -48,6 +50,11 @@ export default function CameraUpload() {
         canvas.getContext('2d')?.drawImage(video, 0, 0)//this checks of the canvas context exists
         //Draws the current frame of the <video> element onto the canvas. video = the HTMLVideoElement. 0, 0 = top-left on the canvas
    
+        // Stop the camera after capturing the frame
+        streamRef.current?.getTracks().forEach(track => track.stop());// This stops any existing tracks (video/audio) from the previous stream to free up resources and prevent conflicts. It ensures that if the user retakes a photo or switches between camera modes, the old stream is properly terminated before starting a new one. This is important for performance and to avoid issues with multiple streams running simultaneously.
+        streamRef.current = null;// This clears the reference to the MediaStream object after stopping the tracks. It ensures that the component no longer holds onto the old stream, which helps prevent memory leaks and accidental reuse of an outdated stream. By setting it to null, you indicate that there is no active stream at this point, allowing for a fresh start if the user decides to retake a photo or start the camera again.
+
+
         canvas.toBlob((blob) => {//toBlob takes a callback function that will be called with the generated blob
             
             if(!blob) {
@@ -172,12 +179,13 @@ export default function CameraUpload() {
                 
             </div>
         }
-        {isUploading ? "Uploading..." : "Use Photo"}
         {error && <p>{error}</p>}
         {photoUrl && <>
                 <img src={photoUrl} alt="Captured Photo" />
                 <span onClick={handleRetakePhoto} className='cursor-pointer'>retake photo</span>
-                <span onClick={handleSubmitPhoto} className='cursor-pointer'>Use photo </span>
+                <span onClick={handleSubmitPhoto} className='cursor-pointer'>
+                    {isUploading ? "Uploading..." : "Use Photo"}
+                </span>
             </>
         }
     </>
