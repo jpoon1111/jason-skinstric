@@ -69,34 +69,49 @@ export default function Summary() {
 
 
     return (
-        <div>Summary--
+        <div>
+            <button type="button"
+                onClick={() => router.push("/select")} className="cursor-pointer capitalize"
+            >
+                back
+            </button>
+            
             <h1>Demographics</h1>
 
             <div>
                 {categories.map(c => (
-                        <div key={c} onClick={() => setActive(c)} 
-                        className={`cursor-pointer p-2 mb-2 ${active === c ? "bg-black text-white ring-2 ring-black font-bold" : colors[c]}`}>
+                        <button
+                            type="button"
+                            key={c} 
+                            onClick={() => setActive(c)} 
+                            className={`cursor-pointer capitalize p-2 mb-2 ${active === c ? "bg-black text-white ring-2 ring-black font-bold" : colors[c]}`}
+                        >
                             {c}
-                        </div>
+                        </button>
                 ))}
             </div>
 
             <div>
-                <h2>{selected(active)}</h2>
+                <h2>{selected(active) || "No result available"}</h2>
                 <div>{((analysis[active][selected(active)] ?? 0) * 100).toFixed(2)}%</div>
             </div>
 
             <div>
                 {lists[active].map(([label, score]) => (
-                    <div
+                    <button
+                        type="button"
                         key={label}
                         onClick={() => setOverrides(prev => ({ ...prev, [active]: label}))}
                         className="cursor-pointer"
                     >
                      {label === selected(active) ? "\u25C6" : "\u25C7"} {label} - {(score * 100).toFixed(2)}% 
-                    </div>
+                    </button>
                 ))}
             </div>
+                <button type="button" onClick={() => setOverrides({})} className="cursor-pointer capitalize"
+                >
+                    reset
+                </button>
 
         </div>
     )

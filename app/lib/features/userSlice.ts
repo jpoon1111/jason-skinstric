@@ -4,7 +4,13 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 interface UserState {
     name: string;
     location: string;
-    imageUrl: any | null;
+    imageUrl: AnalysisData | null;
+}
+
+interface AnalysisData {
+    race: Record<string, number>;
+    age: Record<string, number>;
+    gender:Record<string, number>;
 }
 
 //sets the initial state of the user
@@ -26,7 +32,8 @@ const userSlice = createSlice ({// Creates the user slice and store it into user
         setLocation: (state, action: PayloadAction<string>) => {// creates a reducer to set the user's location
             state.location = action.payload; // sets the user's location to the payload of the action (payload is the data passed in the action)
         },
-        setImageUrl: (state, action: PayloadAction<any>)=> {// creates a reducer to set the user's imageUrl
+        setImageUrl: (state, action: 
+            PayloadAction<AnalysisData>)=> {// creates a reducer to set the user's imageUrl
             state.imageUrl = action.payload; // sets the user's imageUrl to the payload of the action (payload is the data passed in the action)
         },
     },

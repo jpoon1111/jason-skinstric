@@ -33,9 +33,9 @@ export default function PhotoUpload({onChange, } : {onChange?: (e: React.ChangeE
         </label>
 
         {photoUrl && (
-          <div onClick= {() => submit(photoUrl)} className="cursor-pointer">
+          <button onClick= {() => submit(photoUrl)} disabled={isUploading} className="cursor-pointer">
             {isUploading ? "Uploading..." : "Use photo"}
-          </div>
+          </button>
           
         )}
         {error && <p> {error}</p>}

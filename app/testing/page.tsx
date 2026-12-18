@@ -11,11 +11,14 @@ export default function Testing() {
   const [name, setName] = useState("");
   const [location, setLocation] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [isComplete, setIsComplete] = useState(false);
+  const router = useRouter();
 
   const axiosCall = async () => {
     // Perform axios call here
     setLoading(true);
+    setError(null);
     console.log("Making axios call...");
 
     try {
@@ -24,11 +27,13 @@ export default function Testing() {
         name: name,
         location: location,
       });
-      setTimeout(() => {
-        console.log(response.data);
-      }, 2000);
-    } catch (error) {
-      console.error("Axios call error:", error);
+      
+      console.log(response.data);
+      setIsComplete(true);
+
+    } catch (err: any) {
+      console.error("Axios call error:", err);
+      setError(err?.response?.data?.message || "Something went wrong. Please try again." );
     } finally {
       setLoading(false);
       console.log(name, location);
@@ -38,23 +43,42 @@ export default function Testing() {
 
   const handleSubmission = (e: React.SyntheticEvent<HTMLFormElement>) => {
     // Handle code submission logic here
+    
     e.preventDefault();
+    if(loading) return;//blocks dupe loading
+    setError(null);
+
     if (step === 1) {
       if (!name.trim()) return; //trims the string and returns nothing if input is empty after trimming
-
+      if (!/^[A-Za-z\s'-]+$/.test(name.trim())){
+        setError("Please enter a valid name without numbers or special characters");
+        return;
+      }
       setStep(2);
     } else if (step === 2) {
-      if (!location.trim()) return; // trims the string and returns nothing if input is empty after trimming
+      if(!location.trim()) return;
+      if (!/^[A-Za-z\s,'-]+$/.test(location.trim())){ // trims the string and returns nothing if input is empty after trimming
+        setError("Please enter a valid city without numbers or special characters");
+        return;
+      }
       //router.push(`/results?name=${name}&location=${location}`);
-    }
-
-    if (step === 2 && name && location) {
-      setIsComplete(true);
-      console.log("All fields are filled. Making axios call.");
       axiosCall();
     }
   };
+  
+  const handleBack = () => {
+    if (loading) return;
+    setError(null);
+    if (step === 2) {
+      setStep(1);
+      setIsComplete(false);
+    } else {
+      router.push("/");
+    }
+  }
+  
   //https://us-central1-api-skinstric-ai.cloudfunctions.net/skinstricPhaseOne
+
 
   useEffect(() => {
     if (name) {
@@ -68,7 +92,11 @@ export default function Testing() {
   return (
     <>
       <Navbar />
-      {loading ? <p>Loading...</p> : null}
+      <button type="button" onClick={handleBack} className="cursor-pointer capitalize">
+        back
+      </button>
+      {loading ? <p>Loading...</p> : null} 
+      {error && <p>{error}</p>}
 
       {
           step === 2 && name && location && isComplete? (<>

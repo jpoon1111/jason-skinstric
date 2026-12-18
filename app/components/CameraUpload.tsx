@@ -15,7 +15,7 @@ export default function CameraUpload() {
     const { submit, isUploading, error: submitError } = useSubmitPhoto();
 
     const [error, setError] = useState<string | null>(null);
-
+    const [cameraError, setCameraError] = useState<string | null>(null);
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
 
@@ -24,25 +24,47 @@ export default function CameraUpload() {
            videoRef.current.srcObject = null;// Clear the video element's source to reset it before starting a new stream. This is important to ensure that any previous stream is properly released and that the video element is ready for a new stream. It helps prevent issues with lingering streams or memory leaks, especially if the user retakes photos multiple times in a session. By setting srcObject to null, you ensure that the video element is clean and ready to receive a new MediaStream when startCamera is called again. 
         }
         try {
+            // 1. Check browser camera supports camera
+            if(!navigator.mediaDevices?.getUserMedia){
+                setCameraError("This browser can't use the camera.You can upload a photo instead.");
+                return;
+            }
+            // 2. Request camera access from the user
             const mediaStream = await navigator.mediaDevices.getUserMedia({// request camera access from the user's web browser and if access is allowed then open camera
                 video: {facingMode: 'user'},// Front-facing camera environment = back camera
             });
 
+            // 3. Stop previous camera stream
+
             streamRef.current?.getTracks().forEach(track => track.stop());// This stops any existing tracks (video/audio) from the previous stream to free up resources and prevent conflicts. It ensures that if the user retakes a photo or switches between camera modes, the old stream is properly terminated before starting a new one. This is important for performance and to avoid issues with multiple streams running simultaneously.
             streamRef.current = mediaStream;// This holds a referece to point to the camera when accessed. It stores the stream for later cleanup (e.g., stopping tracks). just saves its pointer (reference) so you can later access that same object from anywhere in your component
             setStream(mediaStream);// This holds a referece to point to the camera when accessed. It stores the stream for later cleanup (e.g., stopping tracks). just saves its pointer (reference) so you can later access that same object from anywhere in your component
+            
             if(videoRef.current) {// This is the actual <video> DOM element that you placed somewhere in your JSX (e.g., <video ref={videoRef} autoplay playsInline />).
                 videoRef.current.srcObject = mediaStream;//A built‑in property of HTML <video> elements. When you assign a MediaStream object to it, the browser immediately starts rendering the stream’s video track inside that element
+
             } 
-        } catch (error) {
-            console.error('Error starting camera:', error,  ' User denied access to camera');
+            setCameraError(null)
+        } catch (err:any) {
+            console.error('Error starting camera:', err);
+
+            if(err?.name === 'NotAllowedError'){
+                setCameraError("Camera access was denied. Allow it in your browser settings, or upload a photo instead.");
+            }
+            else if(err?.name === "NotFoundError"){
+                setCameraError("No camera was found on this device. You can upload a photo instead.");
+            }
+            else {
+                setCameraError("Could not start the camera. You can upload a photo instead.");
+            }
+
         }
     };
 
     //Capture a photo from Video stream
     const takePhoto = () => {
         const video = videoRef.current;
-        if(!video) return;
+        if(!video?.videoWidth) return;
 
         const canvas = document.createElement('canvas');
         canvas.width = video.videoWidth; //set the canvas width to the video width which is based on the actual video dimensions or camera settings
@@ -102,6 +124,8 @@ export default function CameraUpload() {
 
 
     const handleRetakePhoto = () => {
+        if(isUploading) return;//This prevents the user from restarting the camera while an upload is in progress.
+
         // clearing old photo data and URL to free up memory and reset the state for a new photo capture. This is important for performance and to prevent memory leaks, especially if the user takes multiple photos in a session.
         if( photoUrl) {
             URL.revokeObjectURL(photoUrl);
@@ -118,6 +142,7 @@ export default function CameraUpload() {
     };
 
     const handleSubmitPhoto = async () => {
+        if(isUploading) return;
     if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
         streamRef.current = null;
@@ -172,8 +197,27 @@ export default function CameraUpload() {
 
         {!photoUrl && 
             <div>
-                <video ref={videoRef} autoPlay playsInline />
-                <button onClick={takePhoto} className='cursor-pointer'>Take Photo</button>
+                {cameraError && (
+                    <>
+                        <p>{cameraError}</p>
+                        <button onClick={startCamera}
+                            className='cursor-pointer'
+                        >
+                            Try again
+                        </button>
+                    </>
+                )}
+
+                <video 
+                    ref={videoRef} 
+                    autoPlay 
+                    playsInline 
+                    className={cameraError ? "hidden": ""}
+                />
+
+                {!cameraError && (
+                    <button onClick={takePhoto} className='cursor-pointer'>Take Photo</button>
+                )}
                 <br />
                 <PhotoUpload onChange={handleFileUpload} />
                 
@@ -182,10 +226,10 @@ export default function CameraUpload() {
         {error && <p>{error}</p>}
         {photoUrl && <>
                 <img src={photoUrl} alt="Captured Photo" />
-                <span onClick={handleRetakePhoto} className='cursor-pointer'>retake photo</span>
-                <span onClick={handleSubmitPhoto} className='cursor-pointer'>
+                <button onClick={handleRetakePhoto} disabled={isUploading} className='cursor-pointer'>retake photo</button>
+                <button onClick={handleSubmitPhoto} disabled={isUploading} className='cursor-pointer'>
                     {isUploading ? "Uploading..." : "Use Photo"}
-                </span>
+                </button>
             </>
         }
     </>
