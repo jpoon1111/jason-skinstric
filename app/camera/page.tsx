@@ -1,26 +1,13 @@
 "use client"
 
+import React from "react";
+import CameraLoading from "../components/CameraLoading";
 
-import { useEffect } from "react"
-import {useRouter} from "next/navigation"// App Router
-// import { useRouter } from 'next/router'; // Pages Router (deprecated in App Router)
-
-
-export default function SettingCamera() {
-    const router = useRouter();
-   
-    useEffect(() => {
-        // Wait x seconds (e.g., 3000 ms) then show the camera
-        const timer = setTimeout(() => {
-                router.push('/camera/capture');
-        }, 3000);
-        return () => clearTimeout(timer);
-    }, [router]);
-
-
+export default function CameraPage () {
+ 
     return (
-        <div> Setting up Camera....
-
+        <div className ="md:h-[85vh] h-[65vh] bg-white flex items-center justify-center"> 
+            <CameraLoading />
         </div>
     )
 }

@@ -2,6 +2,7 @@
 
 import React, {useState} from 'react';
 import {useSubmitPhoto} from '../lib/useSubmitPhoto';
+import { useModalContext } from "../utility/ModalContext";
 
 
 
@@ -9,6 +10,7 @@ import {useSubmitPhoto} from '../lib/useSubmitPhoto';
 export default function PhotoUpload({onChange, } : {onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;}) {
 
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const { isModalOpen } = useModalContext();
   const { submit, isUploading, error } = useSubmitPhoto();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -26,7 +28,7 @@ export default function PhotoUpload({onChange, } : {onChange?: (e: React.ChangeE
   }
 
   return (
-    <div >  Upload a Photo &nbsp; 
+    <div className={`${isModalOpen ? "pointer-events-none" : "" }`}>  Upload a Photo &nbsp; 
         <input id="photo" type="file" accept="image/*" onChange={handleChange} hidden />
         <label htmlFor="photo" className="cursor-pointer border-black border-1 rounded-md px-2 py-1">
             {photoUrl ?? 'Select a Photo'}

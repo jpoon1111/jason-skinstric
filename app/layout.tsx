@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import ReduxProvider from "./lib/providers/reduxProvider";
+import Navbar from "./components/Navbar";
+
+
 
 const inter = Inter({
   subsets: ["latin"],
@@ -24,6 +27,8 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <ReduxProvider>
+          <Navbar />
+
           {children}
         </ReduxProvider>
       </body>
