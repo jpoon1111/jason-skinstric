@@ -23,7 +23,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.className} antialiased text-[#A1B1C]`}
+      className={`${inter.className} antialiased text-[#1A1B1C]`}
     >
       <body className="min-h-full flex flex-col">
         <ReduxProvider>

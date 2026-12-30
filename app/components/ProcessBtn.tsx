@@ -3,7 +3,14 @@ import React from 'react';
 const ProcessBtn = () => {
     return (
         <>
-            {/* back button for small screens */}
+            {/* small screens */}
+
+            <div className="w-12 h-12 flex items-center justify-center broder border-[#1A1B1C] rotate-45 scale-[1] sm:hidden">
+            <span className="rotate-[-45deg] text-xs font-semibold sm:hidden">PROCEED</span>
+            </div>
+
+            {/* big screens */}
+
             <div className="group hidden sm:flex flex-row relative justify-center items-center">
                 <span className="text-sm font-semibold hidden sm:block mr-5 uppercase">
                     proceed
