@@ -1,4 +1,8 @@
+
+import Link from "next/link";
 import ClientAnimationWrapper from "./components/ClientAnimationWrapper";
+
+
 
 export default function Home() {
   return (
@@ -12,6 +16,19 @@ export default function Home() {
               <span className="block text-[#1A1B1C]">skincare</span>
               </h1>
           </div>
+
+          {/* Button for phones and tablets */}
+          <Link 
+            href="/testing"
+            className="z-10 mt-4 lg:hidden flex items-center gap-4 text-[12px] font-semibold text-[#1A1B1C] hover:scale-105 duration-300"
+          >
+              ENTER EXPERIENCE
+              <span className="relative flex w-[24px] h-[24px] items-center justify-center">
+                <span className="absolute inset-0 border border-solid border-black rotate-45"></span>
+
+              </span>
+          </Link>
+
 
         {/*Right Diamond*/}
         <div id="right-section" className="hidden lg:block fixed top-1/2 right-[calc(-53vw)] xl:right-[calc(-50vw)] -translate-y-1/2 w-[500px] h-[500px] transition-opacity duration-500 ease-in-out opacity-100">
