@@ -2,19 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { useRef } from "react";
-
-import PhotoUpload from "./PhotoUpload";
 import { useSubmitPhoto } from "../lib/useSubmitPhoto";
-
+import Image from "next/image";
+import Link from "next/link";
+import TakePictureIcon from "../assets/ui/takePictureIcon.png";
+import BackBtnWhite from "../components/BackBtnWhite";
+import LoadingDots from "./ui/LoadingDots";
 
 export default function CameraUpload() {
 
-    const [stream, setStream] = useState<MediaStream | null>(null);
     const [photoUrl, setPhotoUrl] = useState<string | null>(null);
 
     const { submit, isUploading, error: submitError } = useSubmitPhoto();
 
-    const [error, setError] = useState<string | null>(null);
     const [cameraError, setCameraError] = useState<string | null>(null);
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
@@ -38,7 +38,6 @@ export default function CameraUpload() {
 
             streamRef.current?.getTracks().forEach(track => track.stop());// This stops any existing tracks (video/audio) from the previous stream to free up resources and prevent conflicts. It ensures that if the user retakes a photo or switches between camera modes, the old stream is properly terminated before starting a new one. This is important for performance and to avoid issues with multiple streams running simultaneously.
             streamRef.current = mediaStream;// This holds a referece to point to the camera when accessed. It stores the stream for later cleanup (e.g., stopping tracks). just saves its pointer (reference) so you can later access that same object from anywhere in your component
-            setStream(mediaStream);// This holds a referece to point to the camera when accessed. It stores the stream for later cleanup (e.g., stopping tracks). just saves its pointer (reference) so you can later access that same object from anywhere in your component
             
             if(videoRef.current) {// This is the actual <video> DOM element that you placed somewhere in your JSX (e.g., <video ref={videoRef} autoplay playsInline />).
                 videoRef.current.srcObject = mediaStream;//A built‑in property of HTML <video> elements. When you assign a MediaStream object to it, the browser immediately starts rendering the stream’s video track inside that element
@@ -94,33 +93,6 @@ export default function CameraUpload() {
 
     };
 
-    const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-        // 1. Grab the first file selected by the user, or undefined if they canceled
-        const file = e.target.files?.[0];
-        
-        if(!file) return; // If no file was selected, exit the function early
-
-        if(!file.type.startsWith('image/')) {
-            setError('Please choose an image file.'); // Set State of an error message if the selected file is not an image
-            return;
-        }
-        // Clear any previous error messages if the validation passes (return does not execute earlier to exit the function)
-        setError(null);
-
-        // 3. Stop the active webcam stream since the user is uploading a file instead
-        if(streamRef.current) {
-            streamRef.current.getTracks().forEach(track => track.stop());//stop each track(which is active devices being used) to release the camera and microphone resources
-            streamRef.current = null; // Clear the stream reference after stopping the tracks to ensure that it doesn't hold onto any old stream data. This is a good practice to prevent accidental reuse of an old stream and to free up memory.
-        }
-
-    // 4. Free up browser memory from the previous preview URL (if any) to prevent memory leaks
-    if(photoUrl) URL.revokeObjectURL(photoUrl);
-
-    // 5. Create a temporary local URL for the new file and save it to the photo state
-    setPhotoUrl(URL.createObjectURL(file));
-
-    e.target.value =''; // Reset the input value to allow re-uploading the same file if needed
-}
 
 
     const handleRetakePhoto = () => {
@@ -138,7 +110,6 @@ export default function CameraUpload() {
             .forEach(track => track.stop());//stop each track to release the camera and microphone resources
             streamRef.current = null;// set back to null .Clear the stream reference after stopping the tracks to ensure that it doesn't hold onto any old stream data. This is a good practice to prevent accidental reuse of an old stream and to free up memory.
         }
-        startCamera();// start up the camera again
     };
 
     const handleSubmitPhoto = async () => {
@@ -154,23 +125,17 @@ export default function CameraUpload() {
     
     };
 
-    useEffect(() => {
-        startCamera();// This will run once when the component mounts and start the camera
-        
-        // Stops the camera when the component unmounts (cleanup function).
-        // Destructor = cleanup function to stop the camera when the component unmounts
-        // return is always a cleanup function when using useEffect. It will be called when the component unmounts or before the effect runs again if the dependencies change (in this case, there are no dependencies, so it will only run on unmount).
-        return () => {
-            if (streamRef.current) {// Check if the stream exists before trying to stop itChecks if stream exists – stream is expected to be a MediaStream object (from getUserMedia or getDisplayMedia).
-            
-            //tracks are the individual media tracks (video and audio) that make up the stream. Each track represents a single media source (e.g., a video track from the camera or an audio track from the microphone). When you call getUserMedia, it returns a MediaStream object that contains one or more tracks based on the constraints you specified (e.g., video: true for a video track).
-            streamRef.current.getTracks().forEach(track => track.stop());// If the stream exists, 
-            // this line gets all the tracks (video and audio) from the stream and 
-            // stops each one. This is important for releasing the camera and 
-            // microphone resources when the component is no longer in use. 
-            }
-        }
 
+    // Start the camera whenever there's no photo (on mount and after Retake)
+    useEffect(() => {
+        if (!photoUrl) startCamera();
+    }, [photoUrl]);
+
+    // Stop the camera only when the component unmounts
+    useEffect(() => {
+        return () => {
+            streamRef.current?.getTracks().forEach(track => track.stop());
+        };
     }, []);
 
 
@@ -190,48 +155,113 @@ export default function CameraUpload() {
     //         console.error('Error getting image stream:', error, 'User denied access to camera');
     //     }
     // }
-  return (
-    <>camera ---
+    return (
+    <div className="relative h-[92vh] w-screen overflow-hidden bg-gray-900">
 
-        {submitError && <p>{submitError}</p>}
+      {/* Error messages */}
+      {(submitError || cameraError ) && (
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded max-w-md">
+          <p>{submitError || cameraError }</p>
+          {cameraError && (
+            <button onClick={startCamera} className="underline cursor-pointer text-sm">
+              Try again
+            </button>
+          )}
+        </div>
+      )}
 
-        {!photoUrl && 
-            <div>
-                {cameraError && (
-                    <>
-                        <p>{cameraError}</p>
-                        <button onClick={startCamera}
-                            className='cursor-pointer'
-                        >
-                            Try again
-                        </button>
-                    </>
-                )}
+      {/* Camera view */}
+      {!photoUrl && (
+        <div className="absolute inset-0 z-10">
+          <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            muted
+            className={`absolute inset-0 w-full h-full object-cover ${cameraError ? "hidden" : ""}`}
+          />
 
-                <video 
-                    ref={videoRef} 
-                    autoPlay 
-                    playsInline 
-                    className={cameraError ? "hidden": ""}
-                />
-
-                {!cameraError && (
-                    <button onClick={takePhoto} className='cursor-pointer'>Take Photo</button>
-                )}
-                <br />
-                <PhotoUpload onChange={handleFileUpload} />
-                
+          {/* Take picture button, vertically centered on the right */}
+          {!cameraError && (
+            <div className="absolute right-8 top-1/2 -translate-y-1/2 z-20 flex items-center space-x-3">
+              <div className="font-semibold text-sm leading-[14px] text-[#FCFCFC] hidden sm:block">TAKE PICTURE</div>
+              <button
+                type="button"
+                onClick={takePhoto}
+                aria-label="Take picture"
+                className="hover:scale-105 ease-in-out duration-300 cursor-pointer"
+              >
+                <Image src={TakePictureIcon} alt="" width={60} height={60} className="w-16 h-16" />
+              </button>
             </div>
-        }
-        {error && <p>{error}</p>}
-        {photoUrl && <>
-                <img src={photoUrl} alt="Captured Photo" />
-                <button onClick={handleRetakePhoto} disabled={isUploading} className='cursor-pointer'>retake photo</button>
-                <button onClick={handleSubmitPhoto} disabled={isUploading} className='cursor-pointer'>
-                    {isUploading ? "Uploading..." : "Use Photo"}
-                </button>
-            </>
-        }
-    </>
-  )
+          )}
+
+          {/* Tips text at the bottom */}
+          <div className="absolute bottom-30 sm:bottom-40 left-0 right-0 text-center z-20">
+            <p className="text-sm mb-2 leading-6 text-[#FCFCFC]">
+              TO GET BETTER RESULTS MAKE SURE TO HAVE
+            </p>
+            <div className="flex justify-center space-x-8 text-xs leading-6 text-[#FCFCFC]">
+              <p>◇ NEUTRAL EXPRESSION</p>
+              <p>◇ FRONTAL POSE</p>
+              <p>◇ ADEQUATE LIGHTING</p>
+            </div>
+          </div>
+
+        
+        </div>
+      )}
+
+      {/* Preview */}
+      {photoUrl && (
+        <div className="absolute inset-0 z-10">
+          <img
+            src={photoUrl}
+            alt="Captured selfie"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="absolute top-40 left-0 right-0 text-center text-sm leading-6 uppercase text-[#FCFCFC]">
+            GREAT SHOT!
+          </div>
+
+          <div className="absolute bottom-40 sm:bottom-16 left-0 right-0 flex flex-col items-center z-20">
+            <h2 className="text-lg font-semibold mb-5 md:mb-7 text-[#FCFCFC] drop-shadow-md">Preview</h2>
+            <div className="flex justify-center space-x-6">
+              <button
+                onClick={handleRetakePhoto}
+                disabled={isUploading}
+                className="px-4 py-1 bg-gray-200 text-gray-800 cursor-pointer hover:bg-gray-300 shadow-md text-sm"
+              >
+                Retake
+              </button>
+              <button
+                onClick={handleSubmitPhoto}
+                disabled={isUploading}
+                className="px-6 py-2 bg-[#1A1B1C] text-[#FCFCFC] cursor-pointer hover:bg-gray-800 shadow-md text-sm"
+              >
+                {isUploading ? "Uploading..." : "Use This Photo"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Back button */}
+      <div className="absolute md:bottom-8 bottom-60 left-8 z-20">
+        <Link href="/result">
+          <BackBtnWhite />
+        </Link>
+      </div>
+
+      {/* Loading overlay */}
+      {isUploading && (
+        <div className="fixed inset-0 flex items-center justify-center z-50">
+          <div className="bg-[#FCFCFC] opacity-50 p-6 rounded-lg shadow-lg text-center">
+            <p className="text-xl animate-pulse">ANALYZING IMAGE...</p>
+            <LoadingDots />
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

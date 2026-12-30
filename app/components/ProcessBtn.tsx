@@ -2,10 +2,10 @@ import React from 'react';
 
 const ProcessBtn = () => {
     return (
-        <>
+        <div>
             {/* small screens */}
 
-            <div className="w-12 h-12 flex items-center justify-center broder border-[#1A1B1C] rotate-45 scale-[1] sm:hidden">
+            <div className="w-12 h-12 flex items-center justify-center border border-[#1A1B1C] rotate-45 scale-[1] sm:hidden">
             <span className="rotate-[-45deg] text-xs font-semibold sm:hidden">PROCEED</span>
             </div>
 
@@ -15,15 +15,17 @@ const ProcessBtn = () => {
                 <span className="text-sm font-semibold hidden sm:block mr-5 uppercase">
                     proceed
                 </span>
+                
                 <div className="w-12 h-12 hidden sm:flex justify-center border border-[#1A1B1C] rotate-45 scale-[0.85] group-hover:scale-[0.92] ease duration-300">
-                    <span className="absolute right-[15px] bottom-[13px] scale-[0.9] hidden sm:block group-hover:scale-[0.92] ease duration-300">
-                        {"\u25B6"}
-                    </span>
-
 
                 </div>
+                <span className="absolute right-[15px] bottom-[13px] scale-[0.9] hidden sm:block group-hover:scale-[0.92] ease duration-300">
+                    {"\u25B6"}
+                </span>
             </div>
-        </>
+
+
+        </div>
     );
 }
 

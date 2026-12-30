@@ -30,7 +30,7 @@ const CameraLoading = () => {
                         alt="Diamond Large"
                         width={482}
                         height={482}
-                        className="absolute w-[270px] h-[270px] md:width-[482px] animate-spin-slow"                
+                        className="absolute w-[270px] h-[270px] md:w-[482px] animate-spin-slow"                
                     />
 
                     <Image 
@@ -49,7 +49,7 @@ const CameraLoading = () => {
                         className="absolute w-[190px] h-[190px] md:w-[405.18px] md:h-[405.18px] animate-spin-slowest"
                     />
 
-                    <div> 
+                    <div className="absolute inset-0 flex flex-col items-center justify-center animate-pulse"> 
                         <Image 
                             src={cameraIcon}
                             alt="Camera Icon"
@@ -66,7 +66,7 @@ const CameraLoading = () => {
                 </div>
 
                 <div className="mt-0 text-center">
-                    <p className="flex justify-center mb-4 space-x-8">
+                    <p className="text-xs md:text-sm mb-4 leading-6">
                         TO GET BETTER RESULTS MAKE SURE TO HAVE
                     </p>
                     <div className="flex justify-center space-x-8">
